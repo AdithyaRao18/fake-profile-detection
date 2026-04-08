@@ -11,11 +11,11 @@ This project builds a machine learning system to classify Instagram profiles as 
 
 | Model | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|
-| Random Forest | ~94% | ~94% | ~94% | ~94% |
-| SVM | ~92% | ~92% | ~91% | ~91% |
-| LSTM (RNN) | ~92% | ~94% | ~91% | ~92% |
+| **Random Forest** | **91.67%** | **93.10%** | **90.00%** | **91.53%** |
+| SVM | 88.33% | 91.07% | 85.00% | 87.93% |
+| LSTM (RNN) | 87.50% | 90.91% | 83.33% | 86.96% |
 
-> Actual metrics will appear after training on your machine.
+> Trained on 696 Instagram profiles (576 train / 120 test). Best model: Random Forest with 91.67% accuracy and 93.10% precision.
 
 ---
 
@@ -52,7 +52,7 @@ fake-profile-detection/
 │   ├── app.py              # Flask API server
 │   └── templates/
 │       └── index.html      # Web UI
-├── models/                 # Saved .pkl and .h5 files (generated)
+├── models/                 # Saved .pkl and .keras files (generated)
 ├── reports/                # Confusion matrices, ROC curve (generated)
 ├── requirements.txt
 ├── Dockerfile
@@ -69,9 +69,9 @@ git clone https://github.com/AdithyaRao18/fake-profile-detection.git
 cd fake-profile-detection
 ```
 
-### 2. Create virtual environment
+### 2. Create virtual environment (requires Python 3.11)
 ```bash
-python -m venv venv
+py -3.11 -m venv venv
 venv\Scripts\activate        # Windows
 # source venv/bin/activate   # Mac/Linux
 ```
