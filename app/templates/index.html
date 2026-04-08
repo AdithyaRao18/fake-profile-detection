@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fake Profile Detector</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2e3244;
+      border-radius: 16px;
+      padding: 36px 40px;
+      max-width: 620px;
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      color: #7a7f9a;
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: span 2; }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #9da3c0;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="number"], input[type="text"] {
+      background: #0f1117;
+      border: 1px solid #2e3244;
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #e0e0e0;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+    input:focus { outline: none; border-color: #5b6ef5; }
+
+    .hint {
+      font-size: 0.72rem;
+      color: #555a75;
+      margin-top: 2px;
+    }
+
+    .btn {
+      margin-top: 24px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #5b6ef5, #8b5cf6);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.03em;
+    }
+    .btn:hover  { opacity: 0.92; }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #result {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 12px;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+    .result-fake { background: #2d1a1a; border: 1px solid #c0392b; }
+    .result-real { background: #1a2d1a; border: 1px solid #27ae60; }
+    .result-err  { background: #2d2a1a; border: 1px solid #f39c12; }
+
+    .result-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 10px; }
+    .result-fake .result-title { color: #e74c3c; }
+    .result-real .result-title { color: #2ecc71; }
+
+    .confidence { font-size: 0.85rem; color: #9da3c0; margin-bottom: 14px; }
+
+    .votes { display: flex; gap: 10px; flex-wrap: wrap; }
+    .vote-chip {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .vote-fake { background: #4a1a1a; color: #e74c3c; border: 1px solid #c0392b; }
+    .vote-real { background: #1a3a1a; color: #2ecc71; border: 1px solid #27ae60; }
+
+    .loader {
+      display: none;
+      margin-top: 20px;
+      text-align: center;
+      color: #5b6ef5;
+      font-size: 0.9rem;
+    }
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid #2e3244;
+      border-top-color: #5b6ef5;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>🔍 Fake Profile Detector</h1>
+  <p class="subtitle">ML ensemble (Random Forest + SVM + LSTM) — Instagram profile analysis</p>
+
+  <div class="grid">
+    <div class="field">
+      <label>Profile Picture</label>
+      <input type="number" id="profile pic" value="1" min="0" max="1" step="1"/>
+      <span class="hint">1 = has picture, 0 = no picture</span>
+    </div>
+    <div class="field">
+      <label>Nums / Username Length</label>
+      <input type="number" id="nums/length username" value="0.05" min="0" max="1" step="0.01"/>
+      <span class="hint">Ratio of digits in username</span>
+    </div>
+    <div class="field">
+      <label>Full Name Word Count</label>
+      <input type="number" id="fullname words" value="2" min="0" step="1"/>
+      <span class="hint">Words in display name</span>
+    </div>
+    <div class="field">
+      <label>Nums / Full Name Length</label>
+      <input type="number" id="nums/length fullname" value="0.0" min="0" max="1" step="0.01"/>
+      <span class="hint">Ratio of digits in full name</span>
+    </div>
+    <div class="field">
+      <label>Name = Username?</label>
+      <input type="number" id="name==username" value="0" min="0" max="1" step="1"/>
+      <span class="hint">1 = same, 0 = different</span>
+    </div>
+    <div class="field">
+      <label>Description Length</label>
+      <input type="number" id="description length" value="80" min="0" step="1"/>
+      <span class="hint">Bio character count</span>
+    </div>
+    <div class="field">
+      <label>External URL</label>
+      <input type="number" id="external URL" value="0" min="0" max="1" step="1"/>
+      <span class="hint">1 = has link, 0 = no link</span>
+    </div>
+    <div class="field">
+      <label>Private Account</label>
+      <input type="number" id="private" value="0" min="0" max="1" step="1"/>
+      <span class="hint">1 = private, 0 = public</span>
+    </div>
+    <div class="field">
+      <label># Posts</label>
+      <input type="number" id="#posts" value="45" min="0" step="1"/>
+    </div>
+    <div class="field">
+      <label># Followers</label>
+      <input type="number" id="#followers" value="500" min="0" step="1"/>
+    </div>
+    <div class="field full">
+      <label># Following</label>
+      <input type="number" id="#follows" value="300" min="0" step="1"/>
+    </div>
+  </div>
+
+  <button class="btn" id="analyzeBtn" onclick="analyze()">⚡ Analyze Profile</button>
+
+  <div class="loader" id="loader">
+    <span class="spinner"></span> Running models...
+  </div>
+
+  <div id="result"></div>
+</div>
+
+<script>
+  const FEATURES = [
+    'profile pic','nums/length username','fullname words',
+    'nums/length fullname','name==username','description length',
+    'external URL','private','#posts','#followers','#follows'
+  ];
+
+  async function analyze() {
+    const btn    = document.getElementById('analyzeBtn');
+    const loader = document.getElementById('loader');
+    const result = document.getElementById('result');
+
+    const payload = {};
+    for (const f of FEATURES) {
+      const el = document.getElementById(f);
+      payload[f] = el ? parseFloat(el.value) || 0 : 0;
+    }
+
+    btn.disabled    = true;
+    loader.style.display = 'block';
+    result.style.display = 'none';
+
+    try {
+      const res  = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        result.className = 'result-err';
+        result.innerHTML = `<div class="result-title">⚠️ Error</div><p>${data.error}</p>`;
+      } else {
+        const isFake = data.final_label === 'FAKE';
+        const icon   = isFake ? '🚨' : '✅';
+        const cls    = isFake ? 'result-fake' : 'result-real';
+        const conf   = (data.confidence * 100).toFixed(1);
+
+        const voteHtml = Object.entries(data.votes).map(([model, label]) => {
+          const vc = label === 'FAKE' ? 'vote-fake' : 'vote-real';
+          return `<span class="vote-chip ${vc}">${model}: ${label}</span>`;
+        }).join('');
+
+        result.className = cls;
+        result.innerHTML = `
+          <div class="result-title">${icon} ${data.final_label} Profile</div>
+          <div class="confidence">Ensemble confidence: ${conf}%</div>
+          <div class="votes">${voteHtml}</div>
+        `;
+      }
+    } catch (err) {
+      result.className = 'result-err';
+      result.innerHTML = `<div class="result-title">⚠️ Network Error</div><p>${err.message}</p>`;
+    } finally {
+      result.style.display = 'block';
+      btn.disabled = false;
+      loader.style.display = 'none';
+    }
+  }
+</script>
+</body>
+</html>
